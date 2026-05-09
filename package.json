@@ -1,0 +1,15 @@
+# Solana wallet private key (base58 encoded)
+# NEVER commit your real private key — use a burner wallet for development
+PRIVATE_KEY=your_solana_private_key_base58
+
+# Solana RPC endpoint
+RPC_URL=https://api.mainnet-beta.solana.com
+
+# LI.FI integrator identifier
+LIFI_INTEGRATOR=Compass-Protocol
+
+# OpenAI API key (for intent parsing in production)
+OPENAI_API_KEY=sk-...
+
+# Blinks server base URL (for generating shareable links)
+BLINKS_BASE_URL=https://compass.dial.to

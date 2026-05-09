@@ -1,0 +1,97 @@
+/**
+ * intent-parser.ts
+ *
+ * Converts natural-language user intents into structured routing parameters.
+ * In production, this would call an LLM via MCP. Here we provide a typed
+ * interface and a rule-based parser for demo purposes.
+ */
+
+export interface ParsedIntent {
+  fromChain: string;       // e.g. "BASE", "ETH", "ARB"
+  toChain: string;         // e.g. "SOL"
+  fromToken: string;       // e.g. "ETH", "USDC"
+  toToken: string;         // e.g. "BONK", "JUP"
+  fromAmount: string;      // in base units
+  minExpectedAmount: bigint;
+  targetTokenMint: string; // Solana mint address
+  userAddress: string;
+  slippageTolerance: number; // percentage, e.g. 5 = 5%
+}
+
+// Well-known token mints on Solana
+const KNOWN_MINTS: Record<string, string> = {
+  BONK: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  JUP:  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  WIF:  "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  USDC: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  SOL:  "So11111111111111111111111111111111111111112",
+};
+
+const CHAIN_MAP: Record<string, string> = {
+  base:     "BASE",
+  ethereum: "ETH",
+  eth:      "ETH",
+  arbitrum: "ARB",
+  solana:   "SOL",
+  sol:      "SOL",
+};
+
+/**
+ * Parse a natural language intent string into structured parameters.
+ *
+ * Examples:
+ *   "Move 1 ETH from Base to Solana and buy $BONK"
+ *   "Bridge 500 USDC from Ethereum to SOL and get JUP, minimum 450 USDC"
+ */
+export async function parseIntent(
+  intent: string,
+  userAddress: string
+): Promise<ParsedIntent> {
+  const lower = intent.toLowerCase();
+
+  // Extract amount (e.g. "1 ETH", "500 USDC")
+  const amountMatch = intent.match(/(\d+(?:\.\d+)?)\s+([A-Za-z]+)/);
+  const rawAmount = amountMatch ? parseFloat(amountMatch[1]) : 1;
+  const fromToken = amountMatch ? amountMatch[2].toUpperCase() : "ETH";
+
+  // Extract source chain
+  let fromChain = "ETH";
+  for (const [key, val] of Object.entries(CHAIN_MAP)) {
+    if (lower.includes(`from ${key}`)) {
+      fromChain = val;
+      break;
+    }
+  }
+
+  // Extract destination chain
+  let toChain = "SOL";
+  for (const [key, val] of Object.entries(CHAIN_MAP)) {
+    if (lower.includes(`to ${key}`)) {
+      toChain = val;
+      break;
+    }
+  }
+
+  // Extract target token (look for $ prefix or "buy X" pattern)
+  const tokenMatch = intent.match(/\$([A-Za-z]+)/) || intent.match(/buy\s+([A-Za-z]+)/i);
+  const toToken = tokenMatch ? tokenMatch[1].toUpperCase() : "BONK";
+
+  // Calculate amounts (simplified — production would use real price APIs)
+  const fromAmountInWei = (rawAmount * 1e18).toString();
+  const estimatedOut = BigInt(Math.floor(rawAmount * 0.95 * 1e6)); // 5% slippage budget
+
+  // Look up Solana mint
+  const targetTokenMint = KNOWN_MINTS[toToken] || KNOWN_MINTS["USDC"];
+
+  return {
+    fromChain,
+    toChain,
+    fromToken,
+    toToken,
+    fromAmount: fromAmountInWei,
+    minExpectedAmount: estimatedOut,
+    targetTokenMint,
+    userAddress,
+    slippageTolerance: 5,
+  };
+}
