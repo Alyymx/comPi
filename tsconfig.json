@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { WalletProvider } from "@/components/wallet-provider";
+
+export const metadata: Metadata = {
+  title: "comPi — Intent-Based Cross-Chain Navigator",
+  description:
+    "Trustless AI agent protocol on Solana. Express a goal, comPi delivers it securely.",
+  icons: { icon: "/favicon.ico" },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body>
+        <WalletProvider>{children}</WalletProvider>
+      </body>
+    </html>
+  );
+}
